@@ -8,8 +8,9 @@ export function makeOrder(rng, day) {
   const seasonal = CROP_IDS.filter((id) => CROPS[id].best.includes(seasonId));
   const kind = rng.next() < 0.65 ? rng.pick(seasonal) : rng.pick(CROP_IDS);
   const qty = 2 + rng.int(3);
-  const reward = qty * CROPS[kind].price + 8;
-  return { kind, qty, reward, done: false };
+  const base = qty * CROPS[kind].price;
+  const bonus = 12;
+  return { kind, qty, base, bonus, reward: base + bonus, daysLeft: 2, done: false };
 }
 
 export function orderProgress(state) {

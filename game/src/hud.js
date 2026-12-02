@@ -141,6 +141,9 @@ function drawTopBar(ctx, state) {
   ctx.font = 'bold 18px sans-serif';
   ctx.fillStyle = '#b6ff9e';
   ctx.fillText('Plant - Water - Harvest - Deliver', VIEW_W - 20, 70);
+  ctx.font = 'bold 15px sans-serif';
+  ctx.fillStyle = '#9be2ff';
+  ctx.fillText(`TOMORROW: ${state.forecast ? state.forecast.name.toUpperCase() : ''}`, VIEW_W - 20, 88);
   ctx.textAlign = 'left';
 }
 
@@ -209,12 +212,12 @@ function drawOrderPanel(ctx, state) {
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 24px sans-serif';
   ctx.fillText(`${order.qty} x ${CROPS[order.kind].name}`, 1104, 472);
-  ctx.font = 'bold 20px sans-serif';
+  ctx.font = 'bold 18px sans-serif';
   ctx.fillStyle = '#ffe97a';
-  ctx.fillText(`Pays ${order.reward} coins`, 1104, 496);
+  ctx.fillText(`Pays ${order.reward}c (+${order.bonus || 0})`, 1104, 496);
   ctx.fillStyle = order.done ? '#b6ff9e' : '#ffffff';
   ctx.font = 'bold 18px sans-serif';
-  ctx.fillText(order.done ? 'DELIVERED!' : `In basket: ${orderProgress(state)}/${order.qty}`, 1048, 518);
+  ctx.fillText(order.done ? 'DELIVERED!' : `Basket ${orderProgress(state)}/${order.qty} - ${order.daysLeft || 1}d left`, 1048, 518);
   const b = ZONES.deliverButton;
   ctx.fillStyle = canDeliver(state) ? '#3f9e2e' : 'rgba(255,255,255,0.18)';
   roundRect(ctx, b.x, b.y, b.w, b.h, 9);
@@ -230,35 +233,35 @@ function drawToolBar(ctx, state) {
   panel(ctx, 14, 420, 232, 140, 'TOOLS');
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 20px sans-serif';
-  ctx.fillText(`Compost: ${state.compost}`, 28, 470);
+  ctx.fillText(`Compost: ${state.compost}  Mulch: ${state.mulch || 0}`, 28, 468);
   ctx.font = 'bold 17px sans-serif';
   ctx.fillStyle = '#b6ff9e';
-  ctx.fillText('Keys 1-7 pick a tool', 28, 498);
-  ctx.fillText('E uses it on a bed', 28, 524);
-  ctx.fillText('Click a bed to work it', 28, 548);
+  ctx.fillText('Keys 1-8 pick a tool', 28, 494);
+  ctx.fillText('E uses it on a bed', 28, 518);
+  ctx.fillText('Mulch slows drying', 28, 542);
 
   const startX = 262;
   TOOLS.forEach((tool, i) => {
-    const x = startX + i * 104;
+    const x = startX + i * 88;
     const y = 640;
-    ZONES.toolButtons[tool] = { x, y, w: 96, h: 64 };
+    ZONES.toolButtons[tool] = { x, y, w: 82, h: 64 };
     ctx.fillStyle = state.tool === tool ? '#ffe97a' : 'rgba(26,40,20,0.92)';
-    roundRect(ctx, x, y, 96, 64, 10);
+    roundRect(ctx, x, y, 82, 64, 10);
     ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.3)';
     ctx.stroke();
     const ink = state.tool === tool ? '#20301c' : '#ffffff';
-    if (CROP_IDS.includes(tool)) drawCropIcon(ctx, tool, x + 48, y + 24, 30);
+    if (CROP_IDS.includes(tool)) drawCropIcon(ctx, tool, x + 41, y + 24, 30);
     else {
       ctx.fillStyle = ink;
       ctx.font = 'bold 24px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(tool === 'water' ? '~' : tool === 'harvest' ? 'V' : '+', x + 48, y + 32);
+      ctx.fillText(tool === 'water' ? '~' : tool === 'harvest' ? 'V' : tool === 'mulch' ? 'M' : '+', x + 41, y + 32);
     }
     ctx.fillStyle = ink;
-    ctx.font = 'bold 14px sans-serif';
+    ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${i + 1} ${TOOL_LABELS[tool].split(' ')[0]}`, x + 48, y + 56);
+    ctx.fillText(`${i + 1} ${TOOL_LABELS[tool].split(' ')[0]}`, x + 41, y + 56);
     ctx.textAlign = 'left';
   });
 

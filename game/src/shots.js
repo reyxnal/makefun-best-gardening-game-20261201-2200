@@ -22,7 +22,8 @@ function coverPose() {
   state.earned = 132;
   state.seeds = { carrot: 4, tomato: 5, pumpkin: 3, snowpea: 2 };
   state.basket = { carrot: 2, tomato: 1, pumpkin: 0, snowpea: 0 };
-  state.order = { kind: 'tomato', qty: 3, reward: 56, done: false };
+  state.order = { kind: 'tomato', qty: 3, base: 48, bonus: 8, reward: 56, daysLeft: 1, done: false };
+  state.forecast = { id: 'rain', name: 'Rain' };
   setCrop(state, 0, 'tomato', CROPS.tomato.growDays, 80);
   setCrop(state, 1, 'tomato', 6.4, 70);
   setCrop(state, 2, 'carrot', 3.4, 62);
@@ -32,6 +33,9 @@ function coverPose() {
   setCrop(state, 6, 'snowpea', 1.4, 58);
   setCrop(state, 8, 'carrot', CROPS.carrot.growDays, 76);
   setCrop(state, 9, 'tomato', 2.2, 64);
+  state.beds[4].mulched = true;
+  state.beds[6].mulched = true;
+  state.beds[1].pop = 0.8;
   state.tool = 'water';
   state.canWater = 4;
   state.selectedBed = 5;
@@ -48,7 +52,8 @@ function rainPose() {
   state.coins = 136;
   state.earned = 182;
   state.basket = { carrot: 1, tomato: 0, pumpkin: 0, snowpea: 0 };
-  state.order = { kind: 'tomato', qty: 3, reward: 56, done: true };
+  state.order = { kind: 'tomato', qty: 3, base: 48, bonus: 8, reward: 56, daysLeft: 1, done: true };
+  state.forecast = { id: 'sunny', name: 'Sunny' };
   state.ordersDone = 3;
   for (const bed of state.beds) bed.moisture = Math.min(100, bed.moisture + 30);
   state.tool = 'water';
@@ -67,7 +72,9 @@ function pumpkinPose() {
   state.earned = 340;
   state.seeds = { carrot: 2, tomato: 1, pumpkin: 4, snowpea: 5 };
   state.basket = { carrot: 0, tomato: 0, pumpkin: 2, snowpea: 1 };
-  state.order = { kind: 'pumpkin', qty: 3, reward: 116, done: false };
+  state.order = { kind: 'pumpkin', qty: 3, base: 108, bonus: 8, reward: 116, daysLeft: 1, done: false };
+  state.forecast = { id: 'dry', name: 'Dry wind' };
+  state.beds[0].mulched = true;
   state.harvested = 17;
   state.ordersDone = 6;
   setCrop(state, 0, 'pumpkin', CROPS.pumpkin.growDays, 72);

@@ -3,7 +3,7 @@
 
 import {
   BED_COLS, BED_ROWS, BED_ORIGIN_X, BED_ORIGIN_Y, BED_W, BED_H, BED_GAP_X, BED_GAP_Y,
-  CAN_CAPACITY, WATER_GAIN, FERTILITY_LOSS, COMPOST_GAIN, COMPOST_PER_DAY,
+  CAN_CAPACITY, WATER_GAIN, FERTILITY_LOSS, COMPOST_GAIN, COMPOST_PER_DAY, MULCH_EVAP_FACTOR,
   SEASONS, DAYS_PER_SEASON, TOTAL_DAYS, CROPS, CROP_IDS,
 } from './config.js';
 import { plantCrop, growOneDay, isRipe, harvestValue } from './crops.js';
@@ -27,7 +27,7 @@ export function seasonOfDay(day) {
 export function createState(rng) {
   const beds = [];
   for (let i = 0; i < BED_COLS * BED_ROWS; i++) {
-    beds.push({ crop: null, moisture: 55, fertility: 80, compostPool: 0 });
+    beds.push({ crop: null, moisture: 55, fertility: 80, compostPool: 0, mulched: false, pop: 0 });
   }
   const state = {
     rng,
@@ -42,9 +42,12 @@ export function createState(rng) {
     seeds: { carrot: 6, tomato: 4, pumpkin: 3, snowpea: 4 },
     basket: { carrot: 0, tomato: 0, pumpkin: 0, snowpea: 0 },
     compost: 4,
+    mulch: 4,
     harvested: 0,
     ordersDone: 0,
     weather: null,
+    forecast: null,
+    waterFx: null,
     order: null,
     particles: [],
     floaters: [],
@@ -54,6 +57,7 @@ export function createState(rng) {
     time: 0,
   };
   state.weather = rollWeather(rng);
+  state.forecast = rollWeather(rng);
   state.order = makeOrder(rng, state.day);
   return state;
 }
@@ -106,6 +110,7 @@ export function useToolOnBed(state, index) {
     if (state.canWater <= 0) { floater(state, cx, cy - 26, 'CAN EMPTY', '#ffd24d'); return; }
     state.canWater -= 1;
     bed.moisture = Math.min(100, bed.moisture + WATER_GAIN);
+    state.waterFx = { bed: index, until: state.time + 0.7 };
     splash(state, cx, cy - 18, '#4db8ff', 16);
     return;
   }
@@ -116,7 +121,9 @@ export function useToolOnBed(state, index) {
     state.basket[kind] += 1;
     state.harvested += 1;
     if (state.harvested % 2 === 0) state.compost += 1;
+    if (state.harvested % 3 === 0) state.mulch += 1;
     bed.crop = null;
+    bed.mulched = false;
     bed.fertility = Math.max(0, bed.fertility - FERTILITY_LOSS);
     splash(state, cx, cy, '#ffd24d', 14);
     floater(state, cx, cy - 30, `+1 ${CROPS[kind].name}`, '#ffe97a');
@@ -130,6 +137,14 @@ export function useToolOnBed(state, index) {
     bed.compostPool += COMPOST_GAIN;
     splash(state, cx, cy, '#5fbf4d', 10);
     floater(state, cx, cy - 26, 'COMPOST IN', '#b6ff9e');
+    return;
+  }
+  if (tool === 'mulch') {
+    if (bed.mulched || state.mulch <= 0) return;
+    state.mulch -= 1;
+    bed.mulched = true;
+    splash(state, cx, cy, '#e8c24d', 10);
+    floater(state, cx, cy - 26, 'MULCHED', '#ffe97a');
   }
 }
 
@@ -172,9 +187,10 @@ export function endDay(state) {
       floater(state, r.x + r.w / 2, r.y + 30, 'FROST KILLED IT', '#bfe8ff');
       bed.crop = null;
     }
-    if (bed.crop && bed.crop.growth > before) grown += 1;
-    // Hot seasons pull more water out of raised beds.
-    bed.moisture = Math.max(0, bed.moisture - season.evaporation);
+    if (bed.crop && bed.crop.growth > before) { grown += 1; bed.pop = 1; }
+    // Hot seasons pull more water out of raised beds; mulch slows it.
+    const evap = season.evaporation * (bed.mulched ? MULCH_EVAP_FACTOR : 1);
+    bed.moisture = Math.max(0, bed.moisture - evap);
     if (bed.compostPool > 0) {
       const release = Math.min(COMPOST_PER_DAY, bed.compostPool);
       bed.compostPool -= release;
@@ -188,9 +204,17 @@ export function endDay(state) {
     state.banner = 'SEASON COMPLETE';
     return;
   }
-  state.weather = rollWeather(state.rng);
+  state.weather = state.forecast || rollWeather(state.rng);
+  state.forecast = rollWeather(state.rng);
   applyWeatherToBeds(state.beds, state.weather);
-  state.order = makeOrder(state.rng, state.day);
+  if (state.order && !state.order.done && (state.order.daysLeft || 1) > 1) {
+    // An undelivered order lingers one more day, its bonus fading.
+    state.order.daysLeft -= 1;
+    state.order.bonus = Math.max(0, (state.order.bonus || 0) - 4);
+    state.order.reward = (state.order.base || state.order.reward) + state.order.bonus;
+  } else {
+    state.order = makeOrder(state.rng, state.day);
+  }
   const nextSeason = seasonOfDay(state.day);
   state.banner = nextSeason.id !== season.id
     ? `${nextSeason.name} BEGINS - DAY ${state.day}`
@@ -200,6 +224,7 @@ export function endDay(state) {
 
 export function stepEffects(state, dt) {
   state.time += dt;
+  for (const bed of state.beds) bed.pop = Math.max(0, (bed.pop || 0) - dt * 1.6);
   for (const p of state.particles) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
