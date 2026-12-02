@@ -47,6 +47,149 @@ function softShadow(ctx, x, y, w, h, alpha) {
   ctx.fill();
 }
 
+function pineTree(ctx, x, baseY, h, color) {
+  ctx.fillStyle = 'rgba(80,55,30,0.8)';
+  ctx.fillRect(x - 2, baseY - h * 0.18, 4, h * 0.18);
+  ctx.fillStyle = color;
+  for (let tier = 0; tier < 3; tier++) {
+    const w = h * (0.62 - tier * 0.15);
+    const ty = baseY - h * (0.12 + tier * 0.3);
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, ty);
+    ctx.lineTo(x, ty - h * 0.38);
+    ctx.lineTo(x + w / 2, ty);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function mountainRidge(ctx, points, baseY, fill) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(points[0][0], baseY);
+  for (const [x, y] of points) ctx.lineTo(x, y);
+  ctx.lineTo(points[points.length - 1][0], baseY);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function snowCap(ctx, x, y, w, depth) {
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, y + depth);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x + w / 2, y + depth);
+  ctx.lineTo(x + w * 0.22, y + depth * 0.72);
+  ctx.lineTo(x, y + depth * 0.92);
+  ctx.lineTo(x - w * 0.22, y + depth * 0.7);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawAlpineBackdrop(ctx, state, season) {
+  const winter = season.id === 'winter';
+  const autumn = season.id === 'autumn';
+  // Far snow peaks, pale so the beds and HUD keep the contrast.
+  const farPeaks = [[210, 196], [300, 128], [392, 168], [486, 112], [588, 162], [684, 120], [790, 170], [884, 126], [982, 168], [1060, 196]];
+  mountainRidge(ctx, farPeaks, 200, winter ? 'rgba(148,175,200,0.85)' : 'rgba(126,158,188,0.8)');
+  const snowDepth = winter ? 30 : 20;
+  snowCap(ctx, 300, 128, 58, snowDepth);
+  snowCap(ctx, 486, 112, 66, snowDepth + 4);
+  snowCap(ctx, 684, 120, 60, snowDepth);
+  snowCap(ctx, 884, 126, 56, snowDepth);
+  // Nearer alpine slopes in soft meadow green.
+  const slope = winter ? 'rgba(168,192,178,0.9)' : autumn ? 'rgba(150,158,92,0.9)' : 'rgba(104,168,104,0.9)';
+  mountainRidge(ctx, [[210, 202], [330, 158], [470, 186], [620, 152], [770, 188], [920, 160], [1060, 202]], 204, slope);
+  if (winter) {
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(620, 162, 90, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(330, 168, 70, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // A small alpine lake glints between the slopes.
+  const lakeX = 560;
+  const lakeY = 190;
+  ctx.fillStyle = season.id === 'spring' ? 'rgba(150,220,255,0.95)' : 'rgba(120,195,240,0.9)';
+  ctx.beginPath();
+  ctx.ellipse(lakeX, lakeY, 96, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) {
+    const sx = lakeX - 60 + i * 38 + Math.sin(state.time * 2 + i * 2.1) * 5;
+    ctx.beginPath();
+    ctx.moveTo(sx, lakeY - 2 + (i % 2) * 4);
+    ctx.lineTo(sx + 18, lakeY - 2 + (i % 2) * 4);
+    ctx.stroke();
+  }
+  // Pine forest along the foot of the slopes.
+  const pineColor = winter ? 'rgba(52,92,74,0.92)' : 'rgba(34,84,48,0.92)';
+  for (let i = 0; i < 26; i++) {
+    const x = 228 + i * 33 + hash01(i * 13) * 14;
+    if (x > lakeX - 105 && x < lakeX + 105) continue;
+    pineTree(ctx, x, 204, 26 + hash01(i * 17) * 20, pineColor);
+  }
+  // A tiny chalet on the left slope, kept small behind the beds.
+  const chX = 316;
+  const chY = 186;
+  ctx.fillStyle = '#8a5a2b';
+  ctx.fillRect(chX - 22, chY - 16, 44, 18);
+  ctx.fillStyle = '#6d4a26';
+  ctx.beginPath();
+  ctx.moveTo(chX - 30, chY - 16);
+  ctx.lineTo(chX, chY - 34);
+  ctx.lineTo(chX + 30, chY - 16);
+  ctx.closePath();
+  ctx.fill();
+  if (winter) {
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath();
+    ctx.moveTo(chX - 30, chY - 16);
+    ctx.lineTo(chX, chY - 34);
+    ctx.lineTo(chX + 30, chY - 16);
+    ctx.lineTo(chX + 18, chY - 16);
+    ctx.lineTo(chX, chY - 28);
+    ctx.lineTo(chX - 18, chY - 16);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = '#ffd98a';
+  ctx.fillRect(chX - 13, chY - 11, 8, 8);
+  ctx.fillRect(chX + 5, chY - 11, 8, 8);
+  // A small red barn on the right slope completes the village.
+  const bX = 928;
+  const bY = 188;
+  ctx.fillStyle = '#b34a3a';
+  ctx.fillRect(bX - 20, bY - 18, 40, 20);
+  ctx.fillStyle = '#7a3a2e';
+  ctx.beginPath();
+  ctx.moveTo(bX - 26, bY - 18);
+  ctx.lineTo(bX, bY - 34);
+  ctx.lineTo(bX + 26, bY - 18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#f4efe6';
+  ctx.lineWidth = 2.4;
+  ctx.strokeRect(bX - 8, bY - 14, 16, 16);
+  ctx.beginPath();
+  ctx.moveTo(bX - 8, bY - 14);
+  ctx.lineTo(bX + 8, bY + 2);
+  ctx.moveTo(bX + 8, bY - 14);
+  ctx.lineTo(bX - 8, bY + 2);
+  ctx.stroke();
+  // Valley mist drifts slowly across the pine line.
+  for (let i = 0; i < 4; i++) {
+    const mx = ((i * 280 + state.time * 9) % (VIEW_W + 320)) - 160;
+    const my = 176 + (i % 2) * 14;
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(mx, my, 120, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(mx + 60, my + 4, 80, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function drawSkyAndBackdrop(ctx, state, season) {
   const sky = ctx.createLinearGradient(0, 92, 0, 210);
   sky.addColorStop(0, season.skyTop);
@@ -79,18 +222,8 @@ function drawSkyAndBackdrop(ctx, state, season) {
       ctx.fill();
     }
   }
-  // Distant tree line and a fence give the beds depth to sit in.
-  for (let i = 0; i < 9; i++) {
-    const x = 40 + i * 150 + hash01(i * 3) * 30;
-    const h = 34 + hash01(i * 5) * 22;
-    ctx.fillStyle = season.id === 'winter' ? 'rgba(90,120,110,0.55)' : 'rgba(46,96,52,0.55)';
-    ctx.beginPath();
-    ctx.arc(x, 196 - h, 30, 0, Math.PI * 2);
-    ctx.arc(x + 24, 200 - h * 0.7, 22, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(90,62,34,0.7)';
-    ctx.fillRect(x - 3, 196 - h * 0.5, 6, h * 0.5);
-  }
+  // Serene alpine backdrop: snow peaks, green slopes, pines, mist.
+  drawAlpineBackdrop(ctx, state, season);
   ctx.strokeStyle = 'rgba(109,74,38,0.65)';
   ctx.lineWidth = 4;
   ctx.beginPath();
@@ -673,6 +806,237 @@ function drawRain(ctx, state) {
   }
 }
 
+function drawCow(ctx, x, y, time, flip) {
+  const graze = Math.sin(time * 0.9 + x * 0.05) * 3;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(flip ? -1 : 1, 1);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.beginPath();
+  ctx.ellipse(0, 14, 26, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f4efe6';
+  roundRect(ctx, -24, -12, 48, 24, 10);
+  ctx.fill();
+  ctx.fillStyle = '#8a5a3a';
+  ctx.beginPath();
+  ctx.ellipse(-8, -4, 10, 7, 0.4, 0, Math.PI * 2);
+  ctx.ellipse(10, 2, 8, 6, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f4efe6';
+  ctx.fillRect(-18, 10, 6, 10);
+  ctx.fillRect(12, 10, 6, 10);
+  ctx.save();
+  ctx.translate(26, -6 + graze);
+  ctx.rotate(0.5 + graze * 0.03);
+  ctx.fillStyle = '#f4efe6';
+  roundRect(ctx, -4, -6, 18, 12, 5);
+  ctx.fill();
+  ctx.fillStyle = '#e8b7b0';
+  ctx.beginPath();
+  ctx.ellipse(12, 4, 5, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#20301c';
+  ctx.beginPath();
+  ctx.arc(4, -2, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = '#d8cfc0';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-24, -8);
+  ctx.quadraticCurveTo(-30, 2, -27, 12 + Math.sin(time * 2 + x) * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSheep(ctx, x, y, time) {
+  const graze = Math.sin(time * 1.1 + x * 0.07) * 2.4;
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 11, 18, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f7f3e8';
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.arc(x - 14 + i * 6, y - 4 + (i % 2) * 3, 8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#5a4a3a';
+  ctx.fillRect(x - 12, y + 4, 4, 8);
+  ctx.fillRect(x + 8, y + 4, 4, 8);
+  ctx.save();
+  ctx.translate(x + 18, y - 2 + graze);
+  ctx.rotate(0.45);
+  ctx.fillStyle = '#5a4a3a';
+  roundRect(ctx, -3, -5, 13, 10, 4);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawChicken(ctx, x, y, time, seed) {
+  const walk = Math.sin(time * 0.35 + seed * 2.4) * 16;
+  const peck = Math.max(0, Math.sin(time * 2.6 + seed * 3.1)) * 0.5;
+  ctx.save();
+  ctx.translate(x + walk, y);
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';
+  ctx.beginPath();
+  ctx.ellipse(0, 7, 9, 2.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = seed % 2 ? '#f7f3e8' : '#d9a05b';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 9, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-8, -2);
+  ctx.lineTo(-14, -8);
+  ctx.lineTo(-6, -7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.save();
+  ctx.translate(8, -4);
+  ctx.rotate(peck);
+  ctx.fillStyle = seed % 2 ? '#f7f3e8' : '#d9a05b';
+  ctx.beginPath();
+  ctx.arc(2, -2, 4.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#e63a2e';
+  ctx.beginPath();
+  ctx.arc(2, -7, 2.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f59a1d';
+  ctx.beginPath();
+  ctx.moveTo(6, -2);
+  ctx.lineTo(11, -1 + peck * 4);
+  ctx.lineTo(6, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawAmbientGardener(ctx, x, y, time, kind) {
+  const bob = Math.sin(time * 2.2 + x * 0.04) * 1.4;
+  ctx.save();
+  ctx.translate(x, y + bob);
+  ctx.scale(0.72, 0.72);
+  ctx.globalAlpha = 0.92;
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.beginPath();
+  ctx.ellipse(0, 26, 17, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#4a5a6a';
+  ctx.fillRect(-10, 6, 8, 18);
+  ctx.fillRect(2, 6, 8, 18);
+  ctx.fillStyle = kind === 'hoe' ? '#5b8a4a' : kind === 'basket' ? '#c98a3a' : '#5a7fa8';
+  roundRect(ctx, -13, -18, 26, 28, 7);
+  ctx.fill();
+  ctx.fillStyle = '#f2c79b';
+  ctx.beginPath();
+  ctx.arc(0, -26, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#e8c24d';
+  ctx.beginPath();
+  ctx.ellipse(0, -34, 18, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#f2c79b';
+  ctx.lineWidth = 6;
+  if (kind === 'hoe') {
+    const swing = Math.sin(time * 2.4) * 7;
+    ctx.beginPath();
+    ctx.moveTo(10, -8);
+    ctx.lineTo(22, 4 + swing * 0.4);
+    ctx.stroke();
+    ctx.strokeStyle = '#8a5a2b';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(22, 2 + swing * 0.4);
+    ctx.lineTo(34, 22 + swing);
+    ctx.stroke();
+    ctx.strokeStyle = '#9aa3a8';
+    ctx.beginPath();
+    ctx.moveTo(34, 22 + swing);
+    ctx.lineTo(42, 26 + swing);
+    ctx.stroke();
+  } else if (kind === 'basket') {
+    ctx.beginPath();
+    ctx.moveTo(10, -8);
+    ctx.lineTo(24, 2);
+    ctx.stroke();
+    ctx.fillStyle = '#b07a3a';
+    ctx.beginPath();
+    ctx.moveTo(16, 2);
+    ctx.lineTo(34, 2);
+    ctx.lineTo(30, 16);
+    ctx.lineTo(20, 16);
+    ctx.closePath();
+    ctx.fill();
+    drawCropIcon(ctx, 'carrot', 25, 0, 16);
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(10, -8);
+    ctx.lineTo(24, 2);
+    ctx.stroke();
+    ctx.fillStyle = '#3f8fd2';
+    roundRect(ctx, 22, -2, 20, 15, 4);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(120,200,255,0.85)';
+    for (let i = 0; i < 5; i++) {
+      const t = (i / 5 + time * 1.4) % 1;
+      ctx.beginPath();
+      ctx.arc(44 + t * 12, 2 + t * 16, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawPasture(ctx, state, season) {
+  const y0 = 550;
+  ctx.fillStyle = season.id === 'winter' ? 'rgba(226,238,230,0.85)' : 'rgba(112,176,86,0.85)';
+  roundRect(ctx, 252, y0, 520, 52, 12);
+  ctx.fill();
+  ctx.strokeStyle = season.grass;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 46; i++) {
+    const x = 262 + hash01(i * 43) * 500;
+    const y = y0 + 8 + hash01(i * 47) * 40;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 2, y - 6);
+    ctx.stroke();
+  }
+  if (season.id === 'spring') {
+    for (let i = 0; i < 16; i++) {
+      ctx.fillStyle = i % 2 ? '#ffb7d5' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(270 + hash01(i * 53) * 480, y0 + 10 + hash01(i * 59) * 34, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.strokeStyle = 'rgba(138,90,43,0.9)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(256, y0 + 12);
+  ctx.lineTo(768, y0 + 12);
+  ctx.moveTo(256, y0 + 26);
+  ctx.lineTo(768, y0 + 26);
+  ctx.stroke();
+  ctx.fillStyle = '#8a5a2b';
+  for (let x = 266; x < 766; x += 52) ctx.fillRect(x, y0 + 4, 7, 30);
+  drawCow(ctx, 330, y0 + 30, state.time, false);
+  drawCow(ctx, 640, y0 + 34, state.time + 2, true);
+  drawSheep(ctx, 450, y0 + 34, state.time);
+  drawSheep(ctx, 520, y0 + 28, state.time + 1);
+  drawSheep(ctx, 720, y0 + 30, state.time + 3);
+  drawChicken(ctx, 400, y0 + 42, state.time, 1);
+  drawChicken(ctx, 560, y0 + 44, state.time, 2);
+  drawChicken(ctx, 700, y0 + 44, state.time, 3);
+  drawAmbientGardener(ctx, 286, y0 + 30, state.time, 'hoe');
+  drawAmbientGardener(ctx, 486, y0 + 30, state.time + 1.4, 'water');
+  drawAmbientGardener(ctx, 748, y0 + 30, state.time + 2.6, 'basket');
+}
+
 export function drawGarden(ctx, state) {
   const season = seasonOfDay(state.day);
   ctx.fillStyle = season.ground;
@@ -716,6 +1080,7 @@ export function drawGarden(ctx, state) {
     ctx.fill();
   }
   state.beds.forEach((bed, i) => drawBed(ctx, bed, i, state));
+  drawPasture(ctx, state, season);
   drawAmbientLife(ctx, state, season);
   drawWell(ctx);
   drawCompostPile(ctx, state);
